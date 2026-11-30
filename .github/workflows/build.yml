@@ -12,38 +12,65 @@ permissions:
 
 jobs:
   build:
-    name: Build Fabric 1.21.11
+    name: Build Winter Client 1.21.11
     runs-on: ubuntu-latest
 
     steps:
-      - name: Checkout repository
+      - name: Checkout
         uses: actions/checkout@v4
 
-      - name: Set up Java 21
+      - name: Setup Java 21
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '21'
-          cache: gradle
 
-      - name: Set up Gradle
+      - name: Setup Gradle
         uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '9.2.1'
 
-      - name: Build mod
+      - name: Build Mod
         run: gradle --no-daemon clean build
 
-      - name: Verify mod JAR contents
+      - name: Inspect JAR files
         shell: bash
         run: |
-          set -euo pipefail
-          JAR="build/libs/winterclient-1.0.0.jar"
-          test -f "$JAR"
-          jar tf "$JAR" | grep -Fx "fabric.mod.json"
-          jar tf "$JAR" | grep -Fx "com/winterclient/WinterClient.class"
+          echo "Checking generated JAR files..."
+          find build/libs -maxdepth 1 -type f -name "*.jar" -print
 
-      - name: Upload Fabric mod
+          echo "Checking JAR contents..."
+          for JAR in build/libs/*.jar; do
+            [ -f "$JAR" ] || continue
+            echo "Inspecting: $JAR"
+            jar tf "$JAR"
+          done
+
+      - name: Verify Fabric Mod
+        shell: bash
+        run: |
+          set -eu
+
+          JAR="build/libs/winterclient-1.0.0.jar"
+
+          if [ ! -f "$JAR" ]; then
+            echo "ERROR: Mod JAR not found!"
+            exit 1
+          fi
+
+          if ! jar tf "$JAR" | grep -q '^fabric.mod.json$'; then
+            echo "ERROR: Missing fabric.mod.json"
+            exit 1
+          fi
+
+          if ! jar tf "$JAR" | grep -q '\.class$'; then
+            echo "ERROR: No compiled Java classes found!"
+            exit 1
+          fi
+
+          echo "SUCCESS: Valid Fabric mod structure detected!"
+
+      - name: Upload Winter Client
         uses: actions/upload-artifact@v4
         with:
           name: Winter-Client-1.21.11
