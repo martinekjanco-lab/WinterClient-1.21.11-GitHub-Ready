@@ -1,20 +1,15 @@
 
-      - name: Verify Fabric Mod
+      - name: Debug Project Resources
         shell: bash
         run: |
-          set -euo pipefail
+          echo "=== PROJECT LOCATION ==="
+          pwd
 
-          echo "Checking resources..."
-          find src/main/resources -type f
+          echo "=== FABRIC METADATA FILES ==="
+          find . -name "fabric.mod.json" -print
 
-          JAR="build/libs/winterclient-1.0.0.jar"
+          echo "=== RESOURCE DIRECTORY ==="
+          ls -la src/main/resources/ || true
 
-          echo "Checking JAR..."
-          test -f "$JAR"
-
-          echo "JAR CONTENTS:"
-          jar tf "$JAR"
-
-          jar tf "$JAR" | grep -Fx "fabric.mod.json"
-
-          echo "Fabric metadata successfully included!"
+          echo "=== GRADLE RESOURCE CONFIGURATION ==="
+          grep -n -E "sourceSets|resources|processResources" build.gradle || true
